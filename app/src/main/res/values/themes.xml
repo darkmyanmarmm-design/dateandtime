@@ -5,4 +5,10 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:colorAccent">@color/accent</item>
     </style>
+
+    <!-- Full-screen dialog used by the ADB Setup Guide -->
+    <style name="Theme.TvAuto.Guide" parent="Theme.TvAuto">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
 </resources>
