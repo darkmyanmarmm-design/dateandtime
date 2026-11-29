@@ -4,4 +4,41 @@
     <string name="notif_title">TV Time Sync</string>
     <string name="notif_text">Syncing system clock…</string>
     <string name="btn_sync">Sync Now (HTTPS)</string>
+
+    <!-- Main screen -->
+    <string name="btn_guide">ADB Setup Guide</string>
+    <string name="adb_status_on">USB Debugging: Enabled</string>
+    <string name="adb_status_off">USB Debugging: Disabled</string>
+
+    <!-- Guide dialog: buttons stay in English on purpose (they match the TV settings labels) -->
+    <string name="btn_open_about">Open About</string>
+    <string name="btn_open_dev">Open Developer Options</string>
+    <string name="btn_lang">မြန်မာ / English</string>
+    <string name="btn_close">Close</string>
+    <string name="toast_settings_fallback">This shortcut is not available on this TV. Opened general Settings instead.</string>
+    <string name="toast_settings_unavailable">Settings cannot be opened from here on this TV. Open Settings from the home screen.</string>
+
+    <!-- Guide: English -->
+    <string name="guide_title_en">ADB Setup Guide</string>
+    <string name="g1_title_en">Tap “Build” 7 times</string>
+    <string name="g1_body_en">Settings → Device Preferences → About. Click “Build” (or “Build number”) 7 times until “You are now a developer!” appears. (Google TV: Settings → System → About → “Android TV OS build”.)</string>
+    <string name="g2_title_en">Turn on Developer options</string>
+    <string name="g2_body_en">Go back to Settings → Device Preferences → Developer options and switch it ON.</string>
+    <string name="g3_title_en">Enable USB debugging</string>
+    <string name="g3_body_en">Switch “USB debugging” ON and press OK to confirm.</string>
+    <string name="g4_title_en">Allow this app</string>
+    <string name="g4_body_en">Return to this app and press “Sync Now”. When “Allow USB debugging?” appears, tick “Always allow”, then choose “Allow”.</string>
+    <string name="guide_note_en">Tip: if Sync Now says it cannot reach adbd at 127.0.0.1:5555, also switch ON “Network debugging” / “ADB over network” in Developer options (name varies by TV).</string>
+
+    <!-- Guide: Burmese -->
+    <string name="guide_title_my">ADB စတင်သတ်မှတ်ရန် လမ်းညွှန်</string>
+    <string name="g1_title_my">“Build” ကို ၇ ကြိမ် နှိပ်ပါ</string>
+    <string name="g1_body_my">Settings → Device Preferences → About သို့ သွားပါ။ “You are now a developer!” ပေါ်လာသည်အထိ “Build” (Build number) ကို ၇ ကြိမ် ဆက်တိုက်နှိပ်ပါ။ (Google TV: Settings → System → About → “Android TV OS build”)</string>
+    <string name="g2_title_my">Developer options ကို ဖွင့်ပါ</string>
+    <string name="g2_body_my">Settings → Device Preferences → Developer options သို့ ပြန်သွားပြီး ON လုပ်ပါ။</string>
+    <string name="g3_title_my">“USB debugging” ကို ဖွင့်ပါ</string>
+    <string name="g3_body_my">“USB debugging” ကို ON လုပ်ပြီး OK နှိပ်၍ အတည်ပြုပါ။</string>
+    <string name="g4_title_my">ဤအက်ပ်ကို ခွင့်ပြုပါ</string>
+    <string name="g4_body_my">ဤအက်ပ်သို့ ပြန်လာပြီး “Sync Now” ကို နှိပ်ပါ။ “Allow USB debugging?” ပေါ်လာလျှင် “Always allow” ကို အမှန်ခြစ်ပြီး “Allow” ကို ရွေးပါ။</string>
+    <string name="guide_note_my">အကြံပြုချက် — “Sync Now” က 127.0.0.1:5555 သို့ မချိတ်ဆက်နိုင်ကြောင်း ပြလျှင် Developer options ထဲရှိ “Network debugging” / “ADB over network” ကိုပါ ON လုပ်ပါ။</string>
 </resources>
