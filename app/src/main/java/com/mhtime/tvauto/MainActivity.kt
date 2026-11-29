@@ -10,11 +10,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
 
 class MainActivity : Activity(), SyncStatus.Listener {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var tvClock: TextView
+    private lateinit var tvAmPm: TextView
+    private lateinit var tvZone: TextView
     private lateinit var tvDate: TextView
     private lateinit var tvUtc: TextView
     private lateinit var tvStatus: TextView
@@ -23,16 +26,26 @@ class MainActivity : Activity(), SyncStatus.Listener {
     private lateinit var tvLog: TextView
     private lateinit var btnSync: Button
 
-    private val clockFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    // Display only. 12-hour clock; Locale.US keeps "AM"/"PM" and ASCII digits on any firmware locale.
+    private val timeFmt = SimpleDateFormat("hh:mm:ss", Locale.US)          // 04:12:33
+    private val ampmFmt = SimpleDateFormat("a", Locale.US)                 // PM
     private val dateFmt = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault())
-    private val utcFmt = SimpleDateFormat("'UTC' yyyy-MM-dd HH:mm:ss", Locale.US)
-        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+    private val utcFmt = SimpleDateFormat("'UTC' yyyy-MM-dd hh:mm:ss a", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }                  // UTC 2026-11-29 08:12:33 AM
 
     private val ticker = object : Runnable {
         override fun run() {
-            val now = Date(System.currentTimeMillis())
-            tvClock.text = clockFmt.format(now)
-            tvDate.text = "${dateFmt.format(now)}  ·  ${TimeZone.getDefault().id}"
+            val nowMs = System.currentTimeMillis()
+            val now = Date(nowMs)
+            val tz = TimeZone.getDefault()            // re-read each tick: follows timezone changes
+            timeFmt.timeZone = tz; ampmFmt.timeZone = tz; dateFmt.timeZone = tz
+            tvClock.text = timeFmt.format(now)
+            tvAmPm.text = ampmFmt.format(now)
+            tvDate.text = dateFmt.format(now)
+            val offMin = tz.getOffset(nowMs) / 60_000
+            tvZone.text = String.format(
+                Locale.US, "%s  (UTC%s%02d:%02d)", tz.id, if (offMin < 0) "-" else "+", abs(offMin) / 60, abs(offMin) % 60
+            )
             tvUtc.text = utcFmt.format(now)
             handler.postDelayed(this, 250)
         }
@@ -42,6 +55,8 @@ class MainActivity : Activity(), SyncStatus.Listener {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         tvClock = findViewById(R.id.tvClock)
+        tvAmPm = findViewById(R.id.tvAmPm)
+        tvZone = findViewById(R.id.tvZone)
         tvDate = findViewById(R.id.tvDate)
         tvUtc = findViewById(R.id.tvUtc)
         tvStatus = findViewById(R.id.tvStatus)
