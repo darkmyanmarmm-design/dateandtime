@@ -10,7 +10,20 @@ import java.text.SimpleDateFormat
 import java.util.ArrayDeque
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.CopyOnWriteArraySet
+
+/** 12-hour display patterns used everywhere in the UI/logs (display only; internal math stays epoch ms). */
+const val LOG_TIME_PATTERN = "hh:mm:ss a"                 // e.g. 04:12:33 PM
+const val STAMP_PATTERN = "yyyy-MM-dd hh:mm:ss a"         // e.g. 2026-11-29 04:12:33 PM
+
+/**
+ * Formats an epoch-millisecond instant for DISPLAY in the device's currently configured time zone.
+ * Locale.US keeps the AM/PM markers and digits ASCII on every firmware locale; the zone is read at call
+ * time so a timezone change on the TV is picked up immediately.
+ */
+fun formatLocalTime(pattern: String, epochMs: Long = System.currentTimeMillis()): String =
+    SimpleDateFormat(pattern, Locale.US).apply { timeZone = TimeZone.getDefault() }.format(Date(epochMs))
 
 /** SharedPreferences in device-protected storage: readable at LOCKED_BOOT_COMPLETED too. */
 fun Context.dpPrefs(name: String): SharedPreferences {
@@ -29,7 +42,6 @@ object SyncStatus {
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
     private val buffer = ArrayDeque<String>()
-    private val stamp get() = SimpleDateFormat("HH:mm:ss", Locale.US)
 
     @Volatile var state: String = "Idle"; private set
     @Volatile var busy: Boolean = false; private set
@@ -42,7 +54,7 @@ object SyncStatus {
     fun log(msg: String) {
         Log.i(TAG, msg)
         synchronized(buffer) {
-            buffer.addLast("${stamp.format(Date())}  $msg")
+            buffer.addLast("${formatLocalTime(LOG_TIME_PATTERN)}  $msg")
             while (buffer.size > MAX_LINES) buffer.removeFirst()
         }
         changed()
@@ -54,7 +66,7 @@ object SyncStatus {
     fun finish(ctx: Context, ok: Boolean, msg: String) {
         busy = false
         state = if (ok) "OK: $msg" else "FAILED: $msg"
-        val whenText = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+        val whenText = formatLocalTime(STAMP_PATTERN)
         ctx.dpPrefs(PREFS).edit().putString("last", "${if (ok) "Last success" else "Last failure"} ($whenText): $msg").apply()
         log(state)
     }
