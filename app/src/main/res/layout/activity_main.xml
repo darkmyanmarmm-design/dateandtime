@@ -21,8 +21,7 @@
             android:textColor="@color/accent"
             android:textSize="22sp" />
 
-        <!-- Time and AM/PM are separate views so the long "hh:mm:ss PM" never wraps or clips:
-             big digits (tabular, so they don't jitter) + a smaller AM/PM on the same baseline. -->
+        <!-- Time and AM/PM are separate views so the long "hh:mm:ss PM" never wraps or clips. -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -80,17 +79,46 @@
             android:textColor="@color/muted"
             android:textSize="18sp" />
 
+        <!-- Live "USB Debugging: Enabled/Disabled" badge (colors are set in code) -->
+        <TextView
+            android:id="@+id/tvAdbStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:maxLines="1"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="6dp"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/btnSync"
             android:layout_width="wrap_content"
-            android:layout_height="64dp"
-            android:layout_marginTop="36dp"
+            android:layout_height="56dp"
+            android:layout_marginTop="24dp"
             android:background="@drawable/bg_button"
             android:focusable="true"
             android:minWidth="280dp"
             android:paddingStart="32dp"
             android:paddingEnd="32dp"
             android:text="@string/btn_sync"
+            android:textAllCaps="false"
+            android:textColor="@color/btn_text"
+            android:textSize="20sp" />
+
+        <Button
+            android:id="@+id/btnGuide"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button"
+            android:focusable="true"
+            android:minWidth="280dp"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:text="@string/btn_guide"
             android:textAllCaps="false"
             android:textColor="@color/btn_text"
             android:textSize="20sp" />
@@ -117,9 +145,9 @@
             android:id="@+id/tvLast"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="4"
-            android:layout_marginTop="8dp"
             android:textColor="@color/muted"
             android:textSize="16sp" />
 
@@ -127,9 +155,9 @@
             android:id="@+id/tvKey"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="3"
-            android:layout_marginTop="8dp"
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
