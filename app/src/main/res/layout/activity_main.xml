@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="1"
+        android:layout_weight="5"
         android:gravity="center_vertical"
         android:orientation="vertical">
 
@@ -21,27 +21,62 @@
             android:textColor="@color/accent"
             android:textSize="22sp" />
 
-        <TextView
-            android:id="@+id/tvClock"
+        <!-- Time and AM/PM are separate views so the long "hh:mm:ss PM" never wraps or clips:
+             big digits (tabular, so they don't jitter) + a smaller AM/PM on the same baseline. -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
-            android:text="00:00:00"
-            android:textColor="@color/text"
-            android:textSize="96sp" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-light"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="12:00:00"
+                android:textColor="@color/text"
+                android:textSize="80sp" />
+
+            <TextView
+                android:id="@+id/tvAmPm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:fontFamily="sans-serif-light"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="AM"
+                android:textColor="@color/accent"
+                android:textSize="34sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvDate"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:maxLines="1"
             android:textColor="@color/text"
-            android:textSize="24sp" />
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/tvZone"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:textColor="@color/muted"
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/tvUtc"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:maxLines="1"
             android:textColor="@color/muted"
             android:textSize="18sp" />
 
@@ -65,7 +100,7 @@
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_marginStart="32dp"
-        android:layout_weight="1"
+        android:layout_weight="4"
         android:background="@drawable/bg_card"
         android:orientation="vertical"
         android:padding="28dp">
@@ -82,6 +117,8 @@
             android:id="@+id/tvLast"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="4"
             android:layout_marginTop="8dp"
             android:textColor="@color/muted"
             android:textSize="16sp" />
@@ -90,6 +127,8 @@
             android:id="@+id/tvKey"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="3"
             android:layout_marginTop="8dp"
             android:textColor="@color/muted"
             android:textSize="13sp" />
