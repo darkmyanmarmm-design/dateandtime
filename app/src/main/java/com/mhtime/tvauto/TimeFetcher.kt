@@ -1,3 +1,4 @@
+// TimeFetcher.kt
 package com.mhtime.tvauto
 
 import android.os.SystemClock
@@ -6,10 +7,22 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.TimeUnit
 
-/** Reads UTC time from the HTTP `Date` response header (NTP/UDP-123 is blocked by the ISP). */
+/**
+ * Reads UTC time from the HTTP `Date` response header (NTP/UDP-123 is blocked by the ISP).
+ *
+ * Every source is tried AT THE SAME TIME and the first usable answer wins, so one round never takes longer
+ * than [ROUND_DEADLINE_MS] even if DNS or a route is stalled (HttpURLConnection timeouts do not cover DNS).
+ * There is deliberately no ConnectivityManager / Wi-Fi listener here: callers just call this right away and
+ * call it again later if it returns no result.
+ */
 object TimeFetcher {
-    /** HTTP first: HTTPS cert validation fails when the TV clock is far off. */
+    /** Order matters only for logging; HTTP sources still work when the TV clock is far off (HTTPS may not). */
     val SOURCES = listOf(
         "http://google.com",
         "https://www.google.com",
@@ -17,8 +30,16 @@ object TimeFetcher {
         "http://connectivitycheck.gstatic.com/generate_204",
     )
 
+    private const val CONNECT_TIMEOUT_MS = 3_000
+    private const val READ_TIMEOUT_MS = 4_000
+    private const val ROUND_DEADLINE_MS = 5_000L
+
     private const val MIN_VALID_MS = 1_704_067_200_000L  // 2024-01-01
     private const val MAX_VALID_MS = 4_102_444_800_000L  // 2100-01-01
+
+    private val pool = Executors.newCachedThreadPool(ThreadFactory { r ->
+        Thread(r, "tv-time-fetch").apply { isDaemon = true }
+    })
 
     /** [epochAtReceiveMs] is valid at monotonic instant [elapsedAtReceiveMs]; extrapolate with [nowEpochMs]. */
     class Result(
@@ -30,20 +51,59 @@ object TimeFetcher {
         fun nowEpochMs(): Long = epochAtReceiveMs + (SystemClock.elapsedRealtime() - elapsedAtReceiveMs)
     }
 
-    fun fetch(log: (String) -> Unit): Result? {
-        for (url in SOURCES) {
-            try {
-                val r = fetchOne(url)
-                if (r != null) {
-                    log("Time from $url (rtt ${r.rttMs} ms)")
-                    return r
+    /** One round: either a [result], or the per-source [failures] ("url: Kind (message)"). */
+    class Outcome(val result: Result?, val failures: List<String>) {
+        /** Distinct failure kinds, e.g. "UnknownHostException, SocketTimeoutException". */
+        fun summary(): String = failures
+            .map { it.substringAfter(": ").substringBefore(" (") }
+            .distinct()
+            .joinToString(", ")
+            .ifEmpty { "no answer" }
+    }
+
+    private class Attempt(val url: String, val result: Result?, val error: String?)
+
+    /** One bounded round over all sources. Never throws; returns within about [ROUND_DEADLINE_MS]. */
+    fun fetchDetailed(): Outcome {
+        val ecs = ExecutorCompletionService<Attempt>(pool)
+        val futures = SOURCES.map { url ->
+            ecs.submit(Callable {
+                try {
+                    Attempt(url, fetchOne(url), null)
+                } catch (e: Exception) {
+                    Attempt(url, null, "${e.javaClass.simpleName} (${e.message})")
                 }
-                log("$url: no usable Date header")
-            } catch (e: Exception) {
-                log("$url failed: ${e.javaClass.simpleName}: ${e.message}")
-            }
+            })
         }
-        return null
+        val failures = ArrayList<String>()
+        val deadline = SystemClock.elapsedRealtime() + ROUND_DEADLINE_MS
+        var received = 0
+        try {
+            while (received < SOURCES.size) {
+                val remaining = deadline - SystemClock.elapsedRealtime()
+                if (remaining <= 0) break
+                val done = ecs.poll(remaining, TimeUnit.MILLISECONDS) ?: break
+                received++
+                val a = try { done.get() } catch (e: Exception) { continue }
+                if (a.result != null) return Outcome(a.result, failures)
+                failures += "${a.url}: ${a.error ?: "no usable Date header"}"
+            }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            futures.forEach { it.cancel(true) }       // losers / stragglers: result is discarded
+        }
+        val silent = SOURCES.size - received
+        if (silent > 0) failures += "$silent source(s): SocketTimeoutException (no answer within ${ROUND_DEADLINE_MS} ms)"
+        return Outcome(null, failures)
+    }
+
+    /** Convenience wrapper: logs every failure of the round. Prefer [fetchDetailed] in retry loops. */
+    fun fetch(log: (String) -> Unit): Result? {
+        val outcome = fetchDetailed()
+        outcome.failures.forEach { log(it) }
+        outcome.result?.let { log("Time from ${it.source} (rtt ${it.rttMs} ms)") }
+        return outcome.result
     }
 
     private fun fetchOne(url: String): Result? {
@@ -51,8 +111,8 @@ object TimeFetcher {
         try {
             conn.requestMethod = "HEAD"
             conn.instanceFollowRedirects = false      // the first response already carries Date
-            conn.connectTimeout = 6_000
-            conn.readTimeout = 6_000
+            conn.connectTimeout = CONNECT_TIMEOUT_MS
+            conn.readTimeout = READ_TIMEOUT_MS
             conn.useCaches = false
             conn.setRequestProperty("Connection", "close")
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android TV) TvTimeSync/1.0")
