@@ -287,8 +287,7 @@ class AdbKeyStore(context: Context) {
     }
 
     private fun persist(pair: AdbKeyPair, uses: Int) {
-        val created = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
-            .format(java.util.Date())
+        val created = formatLocalTime(STAMP_PATTERN)
         val ok = prefs.edit()
             .putString(K_N, pair.pub.modulus.toString(16))
             .putString(K_E, pair.pub.publicExponent.toString(16))
@@ -343,6 +342,7 @@ class LocalAdbClient(
     private val host: String = "127.0.0.1",
     private val port: Int = 5555,
     private val keyName: String = "mhtime@tv",
+    private val preloadedKeys: AdbKeyPair? = null,
     private val log: (String) -> Unit = { Log.i(TAG, it) },
 ) : Closeable {
 
@@ -363,10 +363,10 @@ class LocalAdbClient(
     /** Opens the socket and completes the CNXN/AUTH handshake. Throws AdbException subclasses. */
     @Throws(IOException::class)
     fun connect() {
-        val keys = keyStore.getOrCreate(log)
+        val keys = preloadedKeys ?: keyStore.getOrCreate(log)
         AdbCrypto.validateStruct(AdbCrypto.encodePublicKeyStruct(keys.pub), keys.pub)
             ?.let { throw AdbException("Internal error: public key struct invalid: $it") }
-        log("ADB key fingerprint: ${AdbCrypto.fingerprint(keys.pub)}")
+        if (preloadedKeys == null) log("ADB key fingerprint: ${AdbCrypto.fingerprint(keys.pub)}")
 
         val s = Socket()
         s.tcpNoDelay = true
