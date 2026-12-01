@@ -1,3 +1,4 @@
+// BootTimeReceiver.kt
 package com.mhtime.tvauto
 
 import android.content.BroadcastReceiver
@@ -5,7 +6,13 @@ import android.content.Context
 import android.content.Intent
 import kotlin.concurrent.thread
 
-/** Starts a clock sync after boot. Both LOCKED_BOOT_COMPLETED and BOOT_COMPLETED are handled. */
+/**
+ * Starts a clock sync after boot (LOCKED_BOOT_COMPLETED and BOOT_COMPLETED).
+ *
+ * It does NOT wait for Wi-Fi/Ethernet: the service is started right away and its first fetch runs at once.
+ * If the network is not up yet, the service keeps retrying every 5-10 s (see TimeSyncService.performSync).
+ * The second boot broadcast is ignored by the service while the first sync is still running.
+ */
 class BootTimeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -16,7 +23,8 @@ class BootTimeReceiver : BroadcastReceiver() {
         try {
             TimeSyncService.start(context, reason = action, force = false, attempts = BOOT_ATTEMPTS)
         } catch (e: Exception) {
-            // e.g. ForegroundServiceStartNotAllowedException on a strict firmware: do a single quick try inline.
+            // e.g. ForegroundServiceStartNotAllowedException on a strict firmware: one quick inline try.
+            // (goAsync() only allows a few seconds, so this path makes a single attempt, no retry loop.)
             SyncStatus.log("Foreground service start refused (${e.javaClass.simpleName}); running inline")
             val pending = goAsync()
             val app = context.applicationContext
@@ -31,7 +39,8 @@ class BootTimeReceiver : BroadcastReceiver() {
     }
 
     private companion object {
-        const val BOOT_ATTEMPTS = 10   // ~2 minutes of backoff while network and adbd come up
+        /** Up to 30 tries: 6 x 5 s + 24 x 10 s of waiting, additionally capped at 4 minutes in the service. */
+        const val BOOT_ATTEMPTS = 30
         val ACTIONS = setOf(
             Intent.ACTION_LOCKED_BOOT_COMPLETED,
             Intent.ACTION_BOOT_COMPLETED,
