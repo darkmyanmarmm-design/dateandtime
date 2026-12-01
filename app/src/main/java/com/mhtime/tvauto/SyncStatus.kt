@@ -61,7 +61,11 @@ object SyncStatus {
     }
 
     fun begin(msg: String) { busy = true; state = msg; log(msg) }
-    fun setState(s: String) { state = s; log(s) }
+        /** Updates the status line; [alsoLog] = false avoids a log line per retry. */
+    fun setState(s: String, alsoLog: Boolean = true) {
+        state = s
+        if (alsoLog) log(s) else changed()
+    }
 
     fun finish(ctx: Context, ok: Boolean, msg: String) {
         busy = false
